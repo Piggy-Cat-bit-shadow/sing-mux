@@ -13,8 +13,6 @@ import (
 	M "github.com/sagernet/sing/common/metadata"
 	N "github.com/sagernet/sing/common/network"
 	"github.com/sagernet/sing/common/x/list"
-
-	"github.com/hashicorp/yamux"
 )
 
 type Client struct {
@@ -124,7 +122,7 @@ func (c *Client) DialContext(ctx context.Context, network string, destination M.
 			return nil, err
 		}
 		conn := &clientConn{Conn: stream, destination: destination}
-		if c.protocol == ProtocolH2Mux || c.protocol == ProtocolYAMux {
+		if c.protocol == ProtocolH2Mux {
 			return &clientConnWithCloseWrite{clientConn: conn}, nil
 		}
 		return conn, nil
@@ -177,9 +175,6 @@ func (c *Client) openStream(ctx context.Context) (net.Conn, error) {
 	keepSession := keepSessionFromContext(ctx)
 	onClose := func() {
 		c.releaseStream(session, keepSession)
-	}
-	if yamuxStream, ok := stream.(*yamux.Stream); ok {
-		return &yamuxWrapStream{Stream: yamuxStream, onClose: onClose}, nil
 	}
 	if c.protocol == ProtocolH2Mux {
 		wrapped := newWrapStreamCloseWrite(stream)
